@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interactivo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .name-section, .quiz-section, .stats-section, .winner-section {
+            display: none;
+        }
+
+        .name-section.active, .quiz-section.active, .stats-section.active, .winner-section.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .timer {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .question {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+
+        .question h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .option:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .option.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .drag-drop-container {
+            margin-top: 20px;
+        }
+
+        .sentence-template {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            min-height: 60px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .drop-zone {
+            min-width: 120px;
+            min-height: 45px;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            background: #f8f9fa;
+            transition: all 0.3s;
+        }
+
+        .drop-zone.drag-over {
+            background: #e3e8ff;
+            border-color: #764ba2;
+        }
+
+        .drop-zone.filled {
+            border-style: solid;
+            background: #667eea;
+        }
+
+        .draggable-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .draggable {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            cursor: move;
+            font-weight: bold;
+            transition: all 0.3s;
+            user-select: none;
+        }
+
+        .draggable:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .draggable.dragging {
+            opacity: 0.5;
+        }
+
+        .leaderboard {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .leaderboard h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .player-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: white;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+
+        .player-stats.leader {
+            border-left-color: #ffd700;
+            background: #fffef0;
+        }
+
+        .winner-section {
+            text-align: center;
+        }
+
+        .winner-animation {
+            font-size: 4em;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .winner-name {
+            font-size: 3em;
+            color: #ffd700;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.2);
+            margin: 20px 0;
+            animation: glow 1.5s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700; }
+            50% { text-shadow: 0 0 20px #ffd700, 0 0 30px #ffd700, 0 0 40px #ffd700; }
+        }
+
+        .final-scores {
+            margin-top: 30px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Quiz Interactivo</h1>
+
+        <!-- Sección de Nombre -->
+        <div class="name-section active">
+            <div class="input-group">
+                <label for="playerName">Ingresa tu nombre:</label>
+                <input type="text" id="playerName" placeholder="Tu nombre aquí..." autocomplete="off">
+            </div>
+            <button onclick="startQuiz()">Comenzar Quiz</button>
+        </div>
+
+        <!-- Sección del Quiz -->
+        <div class="quiz-section">
+            <div class="timer" id="timer">Tiempo: 2:00</div>
+            
+            <div class="leaderboard">
+                <h3>🏆 Clasificación en Tiempo Real</h3>
+                <div id="leaderboardContent"></div>
+            </div>
+
+            <!-- Pregunta 1 -->
+            <div class="question" id="question1">
+                <h3>Pregunta 1: Choose the correct sentence:</h3>
+                <div class="options">
+                    <div class="option" onclick="selectOption(1, 'a')">
+                        a) She not going to dance tonight.
+                    </div>
+                    <div class="option" onclick="selectOption(1, 'b')">
+                        b) She isn't going to dance tonight.
+                    </div>
+                    <div class="option" onclick="selectOption(1, 'c')">
+                        c) She aren't going to dance tonight.
+                    </div>
+                    <div class="option" onclick="selectOption(1, 'd')">
+                        d) She doesn't going to dance tonight.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pregunta 2 -->
+            <div class="question" id="question2">
+                <h3>Pregunta 2: Arrastra las palabras al lugar correcto:</h3>
+                <p style="margin-bottom: 15px; color: #666;">Sentence: "We are not going to study next year"</p>
+                <div class="drag-drop-container">
+                    <div class="sentence-template" id="dropZones">
+                        <div class="drop-zone" data-answer="Subject" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                        <div class="drop-zone" data-answer="Verb Auxiliary" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                        <div class="drop-zone" data-answer="Negative" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                        <div class="drop-zone" data-answer="Main Verb" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                        <div class="drop-zone" data-answer="Complement" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                    </div>
+                    <div class="draggable-options" id="draggableOptions">
+                        <div class="draggable" draggable="true" ondragstart="drag(event)">Subject</div>
+                        <div class="draggable" draggable="true" ondragstart="drag(event)">Verb Auxiliary</div>
+                        <div class="draggable" draggable="true" ondragstart="drag(event)">Negative</div>
+                        <div class="draggable" draggable="true" ondragstart="drag(event)">Main Verb</div>
+                        <div class="draggable" draggable="true" ondragstart="drag(event)">Complement</div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="submitQuiz()">Enviar Respuestas</button>
+        </div>
+
+        <!-- Sección del Ganador -->
+        <div class="winner-section">
+            <div class="winner-animation">🏆</div>
+            <h2>¡Ganador!</h2>
+            <div class="winner-name" id="winnerName"></div>
+            <div class="final-scores" id="finalScores"></div>
+            <button onclick="restartQuiz()" style="margin-top: 20px;">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        let players = {};
+        let currentPlayer = '';
+        let timerInterval;
+        let timeLeft = 120;
+        let answers = {
+            q1: null,
+            q2: []
+        };
+
+        function startQuiz() {
+            const name = document.getElementById('playerName').value.trim();
+            if (!name) {
+                alert('Por favor ingresa tu nombre');
+                return;
+            }
+
+            currentPlayer = name;
+            if (!players[name]) {
+                players[name] = {
+                    correct: 0,
+                    incorrect: 0,
+                    finished: false
+                };
+            }
+
+            document.querySelector('.name-section').classList.remove('active');
+            document.querySelector('.quiz-section').classList.add('active');
+            
+            startTimer();
+            updateLeaderboard();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                document.getElementById('timer').textContent = 
+                    `Tiempo: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    showWinner();
+                }
+            }, 1000);
+        }
+
+        function selectOption(question, option) {
+            const options = document.querySelectorAll(`#question${question} .option`);
+            options.forEach(opt => opt.classList.remove('selected'));
+            event.target.classList.add('selected');
+            answers.q1 = option;
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+            ev.target.classList.add('drag-over');
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.textContent);
+            ev.target.classList.add('dragging');
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            ev.target.classList.remove('drag-over');
+            const data = ev.dataTransfer.getData("text");
+            
+            if (ev.target.classList.contains('drop-zone')) {
+                ev.target.textContent = data;
+                ev.target.classList.add('filled');
+                
+                const draggables = document.querySelectorAll('.draggable');
+                draggables.forEach(d => {
+                    if (d.textContent === data) {
+                        d.style.display = 'none';
+                    }
+                });
+            }
+        }
+
+        document.addEventListener('dragend', (e) => {
+            e.target.classList.remove('dragging');
+        });
+
+        document.addEventListener('dragleave', (e) => {
+            if (e.target.classList.contains('drop-zone')) {
+                e.target.classList.remove('drag-over');
+            }
+        });
+
+        function submitQuiz() {
+            if (players[currentPlayer].finished) {
+                alert('Ya has enviado tus respuestas. Espera a que termine el tiempo.');
+                return;
+            }
+
+            let correct = 0;
+            let incorrect = 0;
+
+            // Verificar pregunta 1 (la correcta es 'b')
+            if (answers.q1 === 'b') {
+                correct++;
+            } else {
+                incorrect++;
+            }
+
+            // Verificar pregunta 2
+            const dropZones = document.querySelectorAll('.drop-zone');
+            let allCorrect = true;
+            dropZones.forEach(zone => {
+                const answer = zone.textContent;
+                const correctAnswer = zone.getAttribute('data-answer');
+                if (answer !== correctAnswer) {
+                    allCorrect = false;
+                }
+            });
+
+            if (allCorrect) {
+                correct++;
+            } else {
+                incorrect++;
+            }
+
+            players[currentPlayer].correct = correct;
+            players[currentPlayer].incorrect = incorrect;
+            players[currentPlayer].finished = true;
+
+            updateLeaderboard();
+            
+            alert('¡Respuestas enviadas! Espera a que termine el tiempo para ver el ganador.');
+            
+            // Deshabilitar botón de enviar
+            event.target.disabled = true;
+            event.target.textContent = 'Respuestas Enviadas ✓';
+            event.target.style.opacity = '0.6';
+        }
+
+        function updateLeaderboard() {
+            const leaderboard = document.getElementById('leaderboardContent');
+            const sortedPlayers = Object.entries(players).sort((a, b) => b[1].correct - a[1].correct);
+            
+            leaderboard.innerHTML = sortedPlayers.map(([name, stats], index) => `
+                <div class="player-stats ${index === 0 ? 'leader' : ''}">
+                    <span><strong>${index + 1}. ${name}</strong></span>
+                    <span>✅ ${stats.correct} | ❌ ${stats.incorrect}</span>
+                </div>
+            `).join('');
+        }
+
+        function showWinner() {
+            const sortedPlayers = Object.entries(players)
+                .filter(([_, stats]) => stats.finished)
+                .sort((a, b) => b[1].correct - a[1].correct);
+
+            const winner = sortedPlayers[0];
+
+            document.querySelector('.quiz-section').classList.remove('active');
+            document.querySelector('.winner-section').classList.add('active');
+            
+            document.getElementById('winnerName').textContent = winner[0];
+            
+            const finalScores = document.getElementById('finalScores');
+            finalScores.innerHTML = `
+                <h3 style="text-align: center; margin-bottom: 15px;">Puntuaciones Finales</h3>
+                ${sortedPlayers.map(([name, stats], index) => `
+                    <div class="score-item">
+                        <span>${index + 1}. ${name}</span>
+                        <span><strong>✅ ${stats.correct} | ❌ ${stats.incorrect}</strong></span>
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        function restartQuiz() {
+            players = {};
+            currentPlayer = '';
+            timeLeft = 120;
+            answers = { q1: null, q2: [] };
+            
+            document.getElementById('playerName').value = '';
+            document.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.textContent = '';
+                zone.classList.remove('filled');
+            });
+            document.querySelectorAll('.draggable').forEach(d => d.style.display = 'block');
+            
+            document.querySelector('.winner-section').classList.remove('active');
+            document.querySelector('.name-section').classList.add('active');
+        }
+    </script>
+</body>
+</html>
